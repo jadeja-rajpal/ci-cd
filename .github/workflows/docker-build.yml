@@ -14,10 +14,9 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-      
+
       - name: Run Gitleaks Scan
         uses: gitleaks/gitleaks-action@v2
-
 
       - name: Install Backend Dependencies
         run: |
@@ -32,40 +31,37 @@ jobs:
       - name: Login to DockerHub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
+          username: driplg
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build Frontend Image
         run: |
           docker build \
-          -t jadeja123/frontend:latest \
+          -t driplg/frontend:latest \
           ./frontend
 
       - name: Push Frontend Image
         run: |
-          docker push \
-          ${{ secrets.DOCKER_USERNAME }}/frontend:latest
+          docker push driplg/frontend:latest
 
       - name: Build Backend Image
         run: |
           docker build \
-          -t ${{ secrets.DOCKER_USERNAME }}/backend:latest \
+          -t driplg/backend:latest \
           ./backend
 
       - name: Push Backend Image
         run: |
-          docker push \
-          ${{ secrets.DOCKER_USERNAME }}/backend:latest
+          docker push driplg/backend:latest
 
   cd:
     name: Continuous Deployment (CD)
     runs-on: ubuntu-latest
 
-    environment: production1     
+    environment: production1
     needs: ci
 
     steps:
-
       - name: Deploy to Server
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -73,21 +69,17 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
-            docker pull jadeja123/frontend:latest
-            docker pull jadeja123/backend:latest
-
+            docker pull driplg/frontend:latest
+            docker pull driplg/backend:latest
             docker stop frontend || true
             docker rm frontend || true
-
             docker stop backend || true
             docker rm backend || true
-
             docker run -d \
               --name backend \
               -p 5000:5000 \
-              jadeja123/backend:latest
-
+              driplg/backend:latest
             docker run -d \
               --name frontend \
               -p 80:80 \
-              jadeja123/frontend:latest
+              driplg/frontend:latest
